@@ -6,7 +6,7 @@ import { pollArr } from './adapters/arr.js'
 import { pollBazarr } from './adapters/bazarr.js'
 import { pollSabnzbd } from './adapters/sabnzbd.js'
 import { pollPihole } from './adapters/pihole.js'
-import { pollPiHealth } from './adapters/pi-health.js'
+import { pollPiHealth, resetPiHealthWindow } from './adapters/pi-health.js'
 import { pollNas, checkNasImageUpdates } from './adapters/nas.js'
 import { fetchPlexSessions, fetchPlexServerStats } from './adapters/plex.js'
 import { pollUnifi, resetUnifiCache } from './adapters/unifi.js'
@@ -300,6 +300,7 @@ export class PollManager {
 
     // No config → mark unconfigured
     if (!config || !config.baseUrl) {
+      if (serviceId === 'piHealth') resetPiHealthWindow()
       this.state.set(serviceId, makeUnconfigured(serviceId))
       // Clear Plex state when Plex config removed
       if (serviceId === 'plex') {
@@ -325,6 +326,7 @@ export class PollManager {
 
     // Pi health — top-level field like NAS, not in services[] (D-01)
     if (serviceId === 'piHealth') {
+      resetPiHealthWindow()
       const doPollPiHealth = async () => {
         const result = await pollPiHealth(baseUrl)
         this.piHealthData = result

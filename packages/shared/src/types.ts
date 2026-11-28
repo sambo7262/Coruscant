@@ -117,7 +117,10 @@ export interface PiHealthStatus {
   sdFreeGb?: number
   uptimeHours?: number
   displayOn?: boolean
+  /** 30-min debounced severity (drives the title bar). */
   severity: 'normal' | 'warning' | 'critical' | 'stale'
+  /** Un-debounced severity of this single poll (current conditions). */
+  rawSeverity?: 'normal' | 'warning' | 'critical'
   staleReason?: string
   lastPollAt: string
 }

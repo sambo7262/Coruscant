@@ -22,9 +22,12 @@ const HEALTHY_RESPONSE = {
   },
 }
 
+import { resetPiHealthWindow, pollPiHealth as pollWin, computeWindowedSeverity, PI_HEALTH_WINDOW_MS } from '../adapters/pi-health.js'
+
 describe('pollPiHealth', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetPiHealthWindow()
   })
 
   it('Test 1: returns full PiHealthStatus with all 12 fields mapped from snake_case to camelCase', async () => {
@@ -136,5 +139,91 @@ describe('deriveSeverity', () => {
       wifi_rssi_dbm: -45,
     })
     expect(result).toBe('normal')
+  })
+})
+
+describe('Pi health severity window', () => {
+  const base = Date.parse('2026-11-28T00:00:00Z')
+  const URL = 'http://pi:7575'
+  const resp = (flags: string[]) => ({ data: { ...HEALTHY_RESPONSE.data, throttled_flags: flags } })
+  const CRIT = resp(['under-voltage'])
+  const WARN = resp(['arm-freq-capped'])
+  const OK = HEALTHY_RESPONSE
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    resetPiHealthWindow()
+  })
+
+  async function run(seq: Array<typeof OK>, startOffset = 0, step = 30_000) {
+    let last
+    for (let i = 0; i < seq.length; i++) {
+      mockAxios.get = vi.fn().mockResolvedValue(seq[i])
+      last = await pollWin(URL, base + startOffset + i * step)
+    }
+    return last!
+  }
+
+  it('single critical poll on empty window is critical', async () => {
+    expect((await run([CRIT])).severity).toBe('critical')
+  })
+
+  it('9 normal then 1 critical is normal with rawSeverity critical', async () => {
+    const r = await run([...Array(9).fill(OK), CRIT])
+    expect(r.severity).toBe('normal')
+    expect(r.rawSeverity).toBe('critical')
+  })
+
+  it('5 critical + 5 normal is critical (50%)', async () => {
+    expect((await run([...Array(5).fill(CRIT), ...Array(5).fill(OK)])).severity).toBe('critical')
+  })
+
+  it('3 critical + 3 warning + 4 normal is warning', async () => {
+    const r = await run([...Array(4).fill(OK), ...Array(3).fill(CRIT), ...Array(3).fill(WARN)])
+    expect(r.severity).toBe('warning')
+  })
+
+  it('2 critical + 2 warning + 6 normal is normal', async () => {
+    const r = await run([...Array(6).fill(OK), CRIT, CRIT, WARN, WARN])
+    expect(r.severity).toBe('normal')
+  })
+
+  it('prunes entries older than 30 minutes', async () => {
+    await run(Array(5).fill(CRIT), 0, 0)
+    mockAxios.get = vi.fn().mockResolvedValue(OK)
+    const r = await pollWin(URL, base + 31 * 60_000)
+    expect(r.severity).toBe('normal')
+  })
+
+  it('request error is stale immediately and not added to window', async () => {
+    await run([CRIT])
+    mockAxios.get = vi.fn().mockRejectedValue(new Error('down'))
+    const stale = await pollWin(URL, base + 30_000)
+    expect(stale.severity).toBe('stale')
+    mockAxios.get = vi.fn().mockResolvedValue(OK)
+    const r = await pollWin(URL, base + 60_000)
+    expect(r.severity).toBe('critical') // 1 critical / 2 entries = 50%
+    mockAxios.get = vi.fn().mockResolvedValue(OK)
+    const r2 = await pollWin(URL, base + 90_000)
+    expect(r2.severity).toBe('normal') // 1/3
+  })
+
+  it('sticky occurred flags give rawSeverity normal', async () => {
+    const r = await run([resp(['under-voltage-occurred', 'throttled-occurred'])])
+    expect(r.rawSeverity).toBe('normal')
+  })
+
+  it('resetPiHealthWindow clears the window', async () => {
+    await run(Array(5).fill(CRIT))
+    resetPiHealthWindow()
+    expect((await run([OK], 60_000)).severity).toBe('normal')
+  })
+
+  it('computeWindowedSeverity boundaries', () => {
+    const now = base + PI_HEALTH_WINDOW_MS
+    expect(computeWindowedSeverity([], now)).toBe('normal')
+    // entry exactly at now - window is excluded
+    expect(computeWindowedSeverity([{ at: base, severity: 'critical' }], now)).toBe('normal')
+    expect(computeWindowedSeverity([{ at: base + 1, severity: 'critical' }], now)).toBe('critical')
   })
 })
