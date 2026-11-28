@@ -1,5 +1,7 @@
 process.env.DB_PATH = ':memory:'
 
+import type { ArrWebhookEvent } from '@coruscant/shared'
+import type { Mock } from 'vitest'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { initDb } from '../db.js'
 import { PollManager } from '../poll-manager.js'
@@ -9,7 +11,7 @@ const s = (n: number) => T + n * 1000
 
 describe('PollManager.reconcileOutage', () => {
   let pm: PollManager
-  let spy: ReturnType<typeof vi.fn>
+  let spy: Mock<(event: ArrWebhookEvent) => void>
 
   const outages = () => pm.getSnapshot().activeOutages ?? []
   const raise = (service: string) =>
@@ -20,7 +22,7 @@ describe('PollManager.reconcileOutage', () => {
     vi.setSystemTime(T)
     initDb()
     pm = new PollManager()
-    spy = vi.fn()
+    spy = vi.fn<(event: ArrWebhookEvent) => void>()
     pm.onArrEvent(spy)
     spy.mockClear()
   })

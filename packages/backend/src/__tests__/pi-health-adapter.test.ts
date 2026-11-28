@@ -145,10 +145,10 @@ describe('deriveSeverity', () => {
 describe('Pi health severity window', () => {
   const base = Date.parse('2026-11-28T00:00:00Z')
   const URL = 'http://pi:7575'
-  const resp = (flags: string[]) => ({ data: { ...HEALTHY_RESPONSE.data, throttled_flags: flags } })
+  const resp = (flags: string[]): { data: Record<string, unknown> } => ({ data: { ...HEALTHY_RESPONSE.data, throttled_flags: flags } })
   const CRIT = resp(['under-voltage'])
   const WARN = resp(['arm-freq-capped'])
-  const OK = HEALTHY_RESPONSE
+  const OK: { data: Record<string, unknown> } = HEALTHY_RESPONSE
 
   beforeEach(() => {
     vi.clearAllMocks()
