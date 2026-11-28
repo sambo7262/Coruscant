@@ -23,6 +23,8 @@ export const PI_HEALTH_INTERVAL_MS = 30_000       // D-02: 30 seconds default
 export const IMAGE_UPDATE_INTERVAL_MS = 15 * 60 * 1000      // 15 minutes
 
 // Arr service metadata
+export const OUTAGE_RECONCILE_MS = 30_000
+
 const ARR_SERVICES: Record<string, { name: string }> = {
   radarr: { name: 'Radarr' },
   sonarr: { name: 'Sonarr' },
@@ -147,6 +149,8 @@ export class PollManager {
   private broadcastListeners: Array<() => void> = []
 
   // Arr event subscribers — called by handleArrEvent to push arr-event SSE messages
+  // Per-service start of current uninterrupted 'online' poll streak (outage reconciliation)
+  private onlineSince: Map<string, number> = new Map()
   private arrEventListeners: Array<(event: ArrWebhookEvent) => void> = []
 
   // SABnzbd burst poll state — activated on grab events, deactivated on download_complete
@@ -226,10 +230,7 @@ export class PollManager {
       this.activeOutages.delete(service)
     }
 
-    const event: ArrWebhookEvent = { service, eventCategory, title, rawEventType }
-    for (const listener of this.arrEventListeners) {
-      try { listener(event) } catch { /* never crash on listener error */ }
-    }
+    this.emitArrEvent({ service, eventCategory, title, rawEventType })
 
     // D-14: Activate burst poll on grab
     if (eventCategory === 'grab') {
@@ -238,6 +239,41 @@ export class PollManager {
     // D-15: Deactivate burst poll on download_complete
     if (eventCategory === 'download_complete') {
       this.deactivateSabnzbdBurstPoll()
+    }
+  }
+
+  /** Fan an arr event out to all subscribers; listener errors never propagate. */
+  private emitArrEvent(event: ArrWebhookEvent): void {
+    for (const listener of this.arrEventListeners) {
+      try { listener(event) } catch { /* never crash on listener error */ }
+    }
+  }
+
+  /**
+   * Reconcile a webhook-set outage against the service's own poll result.
+   * Called from the arr poll tick (ARR_SERVICES only). An outage clears once the
+   * service has been 'online' continuously for OUTAGE_RECONCILE_MS and the outage
+   * is at least OUTAGE_RECONCILE_MS old; a synthetic health_restored event is emitted.
+   */
+  reconcileOutage(serviceId: string, status: ServiceStatus['status'], now: number = Date.now()): void {
+    if (status !== 'online') {
+      this.onlineSince.delete(serviceId)
+      return
+    }
+    if (!this.onlineSince.has(serviceId)) this.onlineSince.set(serviceId, now)
+    const outage = this.activeOutages.get(serviceId)
+    if (!outage) return
+    const onlineFor = now - this.onlineSince.get(serviceId)!
+    const sinceElapsed = now - Date.parse(outage.since)
+    if (onlineFor >= OUTAGE_RECONCILE_MS && sinceElapsed >= OUTAGE_RECONCILE_MS) {
+      this.activeOutages.delete(serviceId)
+      console.log(JSON.stringify({ level: 'info', service: serviceId, msg: 'arr_outage_reconciled', since: outage.since, onlineForMs: onlineFor }))
+      this.emitArrEvent({
+        service: serviceId,
+        eventCategory: 'health_restored',
+        title: outage.message ?? 'Health restored (poll reconciled)',
+        rawEventType: 'HealthRestored',
+      })
     }
   }
 
@@ -292,6 +328,8 @@ export class PollManager {
       clearInterval(existing)
       this.timers.delete(serviceId)
     }
+
+    this.onlineSince.delete(serviceId)
 
     // Reset cached UniFi state (site ID, peaks) on any reconfiguration
     if (serviceId === 'unifi') {
@@ -458,6 +496,10 @@ export class PollManager {
         }
 
         this.state.set(serviceId, result)
+
+        if (ARR_SERVICES[serviceId]) {
+          this.reconcileOutage(serviceId, result.status)
+        }
 
         if (serviceId === 'pihole' && result.metrics) {
           const m = result.metrics as Record<string, unknown>

@@ -12,7 +12,8 @@ const ARR_SERVICES = ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'reada
  *
  * When this returns true, the webhook route remaps the broadcast event's
  * `service` field to 'prowlarr' so the frontend flashes only the indexer hub
- * (Prowlarr) instead of every tile in the media stack.
+ * (Prowlarr) instead of every tile in the media stack. HealthRestored webhooks
+ * for indexer checks are remapped too so the prowlarr outage clears.
  *
  * Heuristic: inspect the `type` field (e.g. IndexerLongTermStatusCheck,
  * IndexerStatusCheck) and the `message` field (e.g. "Indexers unavailable...")
@@ -22,7 +23,7 @@ const ARR_SERVICES = ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'reada
  */
 function isIndexerHealthIssue(body: Record<string, unknown>): boolean {
   const rawEventType = typeof body.eventType === 'string' ? body.eventType.toLowerCase() : ''
-  if (rawEventType !== 'health') return false
+  if (rawEventType !== 'health' && rawEventType !== 'healthrestored') return false
   const type = typeof body.type === 'string' ? body.type.toLowerCase() : ''
   const message = typeof body.message === 'string' ? body.message.toLowerCase() : ''
   return type.includes('indexer') || message.includes('indexer')

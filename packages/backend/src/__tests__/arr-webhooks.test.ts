@@ -13,6 +13,7 @@ vi.mock('../poll-manager.js', () => {
       Grab: 'grab',
       Download: 'download_complete',
       Health: 'health_issue',
+      HealthRestored: 'health_restored',
       ApplicationUpdate: 'update_available',
     }
     return map[raw] ?? 'unknown'
@@ -94,6 +95,22 @@ describe('arrWebhookRoutes', () => {
     expect(body.success).toBe(true)
     expect(pollManager.handleArrEvent).toHaveBeenCalledOnce()
     expect(pollManager.handleArrEvent).toHaveBeenCalledWith('prowlarr', payload)
+  })
+
+  it('indexer HealthRestored from radarr is remapped to prowlarr', async () => {
+    const { pollManager } = await import('../poll-manager.js')
+    const payload = { eventType: 'HealthRestored', type: 'IndexerStatusCheck', message: 'Indexers available' }
+    const response = await app.inject({ method: 'POST', url: '/api/webhooks/radarr', payload })
+    expect(response.statusCode).toBe(200)
+    expect(pollManager.handleArrEvent).toHaveBeenCalledWith('prowlarr', payload)
+  })
+
+  it('non-indexer HealthRestored stays on radarr', async () => {
+    const { pollManager } = await import('../poll-manager.js')
+    const payload = { eventType: 'HealthRestored', type: 'ApplicationCheck', message: 'Allowed hosts ok' }
+    const response = await app.inject({ method: 'POST', url: '/api/webhooks/radarr', payload })
+    expect(response.statusCode).toBe(200)
+    expect(pollManager.handleArrEvent).toHaveBeenCalledWith('radarr', payload)
   })
 
   it('POST /api/webhooks/radarr with empty body returns 200 with note: empty payload and does NOT call handleArrEvent', async () => {
