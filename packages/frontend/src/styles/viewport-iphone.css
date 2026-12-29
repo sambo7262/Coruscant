@@ -111,8 +111,8 @@ html[data-viewport^="iphone"] .now-playing-banner__title-wrap {
 
 /* --- Token overrides (D-19, D-20) --- */
 html[data-viewport="iphone-portrait"] {
-  /* Extra 8px clears the iOS blur/darkening that bleeds below the status bar */
-  --header-top-inset: calc(env(safe-area-inset-top, 0px) + 8px);
+  /* Extra 12px clears the iOS blur/darkening that bleeds below the status bar */
+  --header-top-inset: calc(env(safe-area-inset-top, 0px) + 12px);
   --tile-padding: 10px;
   --tile-gap: 10px;
   --tile-font-label: 12px;
