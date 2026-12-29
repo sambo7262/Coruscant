@@ -141,9 +141,12 @@ html[data-viewport="iphone-portrait"] .text-display { font-size: 18px; }
 html[data-viewport="iphone-portrait"] .text-heading { font-size: 15px; }
 html[data-viewport="iphone-portrait"] .text-body { font-size: 14px; }
 
-/* --- AppHeader: solid, no backdrop blur ---
-   iOS appears to draw its own fade and blur over the top of the page when the
-   fixed header is translucent. */
+/* --- AppHeader: keep iOS from fading the top of the page ---
+   iOS blurs and fades the top edge unless WebKit finds a solid fixed bar there.
+   It hit-tests the topmost fixed layer (ignoring pointer-events: none), so the
+   header must be opaque, have no backdrop blur, and not sit under the
+   full-screen scanline overlay. The overlay starts below the header instead,
+   and the header draws its own scanlines. */
 html[data-viewport="iphone-portrait"] .app-header {
   background: rgb(13, 13, 13);
 }
@@ -151,6 +154,24 @@ html[data-viewport="iphone-portrait"] .app-header {
 html[data-viewport="iphone-portrait"] .app-header-blur::before {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+html[data-viewport="iphone-portrait"] body::after {
+  top: calc(var(--header-rows-height) + var(--header-top-inset));
+}
+
+html[data-viewport="iphone-portrait"] .app-header::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 1px,
+    rgba(0, 0, 0, 0.15) 1px,
+    rgba(0, 0, 0, 0.15) 2px
+  );
 }
 
 /* --- AppHeader: centered title, controls on a second row --- */
