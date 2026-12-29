@@ -20,8 +20,13 @@
    Use html[data-viewport^="iphone"] as the prefix. */
 
 /* --- Safe-area insets (RESP-05) --- */
+/* Space above the header row. Header, main content and dropdown panels all use it. */
+html[data-viewport^="iphone"] {
+  --header-top-inset: env(safe-area-inset-top, 0px);
+}
+
 html[data-viewport^="iphone"] .app-header {
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--header-top-inset);
 }
 
 html[data-viewport^="iphone"] .now-playing-banner__active,
@@ -30,12 +35,12 @@ html[data-viewport^="iphone"] .now-playing-banner--idle {
 }
 
 html[data-viewport^="iphone"] .pi-health {
-  top: calc(44px + env(safe-area-inset-top));
+  top: calc(44px + var(--header-top-inset));
 }
 
 /* --- Forecast panel safe-area top offset --- */
 html[data-viewport^="iphone"] .weather-forecast-panel {
-  top: calc(44px + env(safe-area-inset-top));
+  top: calc(44px + var(--header-top-inset));
 }
 
 html[data-viewport^="iphone"] .app-header__weather-btn {
@@ -106,6 +111,8 @@ html[data-viewport^="iphone"] .now-playing-banner__title-wrap {
 
 /* --- Token overrides (D-19, D-20) --- */
 html[data-viewport="iphone-portrait"] {
+  /* Extra 8px clears the iOS blur/darkening that bleeds below the status bar */
+  --header-top-inset: calc(env(safe-area-inset-top, 0px) + 8px);
   --tile-padding: 10px;
   --tile-gap: 10px;
   --tile-font-label: 12px;
@@ -368,7 +375,7 @@ html[data-viewport="iphone-landscape"] .weather-forecast-panel__low {
 
 /* --- NAS process panel safe-area top offset (Phase 22) --- */
 html[data-viewport^="iphone"] .nas-process-panel {
-  top: calc(44px + env(safe-area-inset-top));
+  top: calc(44px + var(--header-top-inset));
 }
 
 /* --- CPU tap affordance touch target (Phase 22) --- */

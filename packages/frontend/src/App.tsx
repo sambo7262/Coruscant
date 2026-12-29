@@ -41,7 +41,7 @@ export default function App() {
       <main className="app-main" style={{
         position: 'relative',
         zIndex: 1,
-        paddingTop: isIphone ? 'calc(44px + env(safe-area-inset-top) + 8px)' : '52px',
+        paddingTop: isIphone ? 'calc(44px + var(--header-top-inset) + 8px)' : '52px',
         paddingBottom: isIphone ? 'calc(56px + env(safe-area-inset-bottom) + 8px)' : '40px',
       }}>
         <Routes>
