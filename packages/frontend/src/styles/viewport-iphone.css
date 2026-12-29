@@ -27,6 +27,14 @@ html[data-viewport^="iphone"] {
 
 html[data-viewport^="iphone"] .app-header {
   padding-top: var(--header-top-inset);
+  /* Solid, with no backdrop blur (below): iOS appears to draw its own fade and
+     blur over the top of the page when the fixed header is translucent. */
+  background: rgb(13, 13, 13);
+}
+
+html[data-viewport^="iphone"] .app-header-blur::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 html[data-viewport^="iphone"] .now-playing-banner__active,
