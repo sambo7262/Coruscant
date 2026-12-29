@@ -1,12 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import { pollManager, classifyArrEvent, extractArrTitle } from '../poll-manager.js'
+import { normalizeBinderyEvent } from '../adapters/bindery.js'
 
 // All arr-compatible services that can send webhooks to Coruscant
-const ARR_SERVICES = ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'sabnzbd'] as const
+const ARR_SERVICES = ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'sabnzbd'] as const
 
 /**
  * Detect whether a Health webhook body is about an indexer being unavailable.
- * Radarr/Sonarr/Lidarr/Readarr all run independent health checks that fire a
+ * Radarr/Sonarr/Lidarr/Bindery all run independent health checks that fire a
  * "Health" event whenever any configured indexer is unreachable — so a single
  * indexer outage produces simultaneous webhooks from every arr that uses it.
  *
@@ -123,7 +124,8 @@ export async function arrWebhookRoutes(fastify: FastifyInstance) {
     })
 
     fastify.post(`/api/webhooks/${service}`, async (request, reply) => {
-      const body = request.body as Record<string, unknown> | null | undefined
+      const rawBody = request.body as Record<string, unknown> | null | undefined
+      const body = service === 'bindery' && rawBody ? normalizeBinderyEvent(rawBody) : rawBody
 
       // Empty body — arr app sent a test notification or has no payload configured
       if (!body || Object.keys(body).length === 0) {

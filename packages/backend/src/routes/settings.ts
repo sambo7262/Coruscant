@@ -6,7 +6,7 @@ import { encrypt, decrypt } from '../crypto.js'
 import { pollManager } from '../poll-manager.js'
 
 const VALID_SERVICES = [
-  'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'sabnzbd',
+  'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'sabnzbd',
   'pihole', 'plex', 'nas', 'unifi', 'piHealth',
 ] as const
 

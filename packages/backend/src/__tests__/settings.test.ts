@@ -171,7 +171,7 @@ describe('Settings API', () => {
       expect(serviceIds).toContain('lidarr')
       expect(serviceIds).toContain('bazarr')
       expect(serviceIds).toContain('prowlarr')
-      expect(serviceIds).toContain('readarr')
+      expect(serviceIds).toContain('bindery')
       expect(serviceIds).toContain('sabnzbd')
       expect(serviceIds).toContain('pihole')
       expect(serviceIds).toContain('plex')

@@ -147,8 +147,37 @@ describe('arrWebhookRoutes', () => {
     expect(pollManager.handleArrEvent).toHaveBeenCalledWith('radarr', payload)
   })
 
+  it('translates Bindery event types before forwarding', async () => {
+    const { pollManager } = await import('../poll-manager.js')
+    await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/bindery',
+      payload: { eventType: 'bookImported', title: 'Book Imported', message: 'Dune (ebook)' },
+    })
+    expect(pollManager.handleArrEvent).toHaveBeenCalledWith(
+      'bindery', expect.objectContaining({ eventType: 'Download', message: 'Dune (ebook)' }))
+  })
+
+  it('attributes a Bindery indexer failure to prowlarr, but not a download client failure', async () => {
+    const { pollManager } = await import('../poll-manager.js')
+    await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/bindery',
+      payload: { eventType: 'health', title: 'Indexer Unhealthy: NZBgeek', indexerId: 1, indexerName: 'NZBgeek', message: 'connection refused' },
+    })
+    expect(pollManager.handleArrEvent).toHaveBeenLastCalledWith(
+      'prowlarr', expect.objectContaining({ eventType: 'Health', message: 'Indexer Unhealthy: NZBgeek — connection refused' }))
+    await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/bindery',
+      payload: { eventType: 'health', title: 'Download Client Unhealthy', clientId: 2, message: 'timeout' },
+    })
+    expect(pollManager.handleArrEvent).toHaveBeenLastCalledWith(
+      'bindery', expect.objectContaining({ eventType: 'Health' }))
+  })
+
   it('All 7 service endpoints are registered and return 200', async () => {
-    const services = ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'sabnzbd']
+    const services = ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'sabnzbd']
 
     for (const service of services) {
       const response = await app.inject({

@@ -303,7 +303,7 @@ const PROCESS_LABELS: Record<string, string> = {
   Radarr:                'Radarr (movies)',
   Sonarr:                'Sonarr (TV)',
   Lidarr:                'Lidarr (music)',
-  Readarr:               'Readarr (books)',
+  bindery:               'Bindery (books)',
   Prowlarr:              'Prowlarr (indexers)',
   grafana:               'Grafana monitoring',
   'pihole-FTL':          'Pi-hole DNS',

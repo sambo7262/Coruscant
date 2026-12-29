@@ -20,7 +20,7 @@ const EVENT_COLORS: Record<string, string> = {
 }
 
 // ARR services that receive flash — SABnzbd excluded (uses burst poll instead)
-const ARR_FLASH_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr'])
+const ARR_FLASH_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery'])
 
 // NAS CPU/RAM bar threshold color: blue <60%, amber 60-85%, red >85%
 function getBarColor(percent: number): string {
@@ -819,7 +819,7 @@ function NetworkInstrument({ metrics, unifiService }: { metrics: Record<string, 
   )
 }
 
-const ARR_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr'])
+const ARR_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery'])
 
 function renderInstrumentBody(service: ServiceStatus, allServices?: ServiceStatus[]): React.ReactNode {
   const metrics = service.metrics as Record<string, unknown> | undefined

@@ -386,7 +386,7 @@ function WeatherTab() {
 
 // Section groupings (D-15)
 const SECTIONS = [
-  { id: 'media', label: 'MEDIA', services: ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'plex', 'sabnzbd'] },
+  { id: 'media', label: 'MEDIA', services: ['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'plex', 'sabnzbd'] },
   { id: 'network', label: 'NETWORK', services: ['pihole', 'unifi'] },
   { id: 'system', label: 'SYSTEM', services: ['nas', 'piHealth', 'weather'] },
   { id: 'notifications', label: 'NOTIFICATIONS', services: ['notifications'] },
@@ -401,7 +401,7 @@ const SERVICES = [
   { id: 'lidarr', label: 'LIDARR' },
   { id: 'bazarr', label: 'BAZARR' },
   { id: 'prowlarr', label: 'PROWLARR' },
-  { id: 'readarr', label: 'READARR [RETIRED]' },
+  { id: 'bindery', label: 'BINDERY' },
   { id: 'sabnzbd', label: 'SABNZBD' },
   { id: 'pihole', label: 'PI-HOLE' },
   { id: 'plex', label: 'PLEX' },
@@ -419,7 +419,7 @@ const WEBHOOK_SERVICES = [
   { id: 'lidarr', label: 'LIDARR' },
   { id: 'bazarr', label: 'BAZARR' },
   { id: 'prowlarr', label: 'PROWLARR' },
-  { id: 'readarr', label: 'READARR' },
+  { id: 'bindery', label: 'BINDERY' },
   { id: 'sabnzbd', label: 'SABNZBD' },
 ] as const
 

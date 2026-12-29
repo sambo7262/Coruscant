@@ -8,7 +8,7 @@ interface ServiceDetailPageProps {
   snapshot: DashboardSnapshot | null
 }
 
-const ARR_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr'])
+const ARR_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery'])
 
 /** Cockpit dot-leader row: LABEL ............. VALUE */
 function DotLeaderRow({ label, value }: { label: string; value: string }) {

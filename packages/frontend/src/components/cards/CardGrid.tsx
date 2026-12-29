@@ -3,14 +3,14 @@ import type { DashboardSnapshot, ArrWebhookEvent, NasStatus } from '@coruscant/s
 import { ServiceCard, MediaStackRow } from './ServiceCard.js'
 import { useAnimatedNumber } from '../../hooks/useAnimatedNumber.js'
 
-const ARR_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr'])
+const ARR_IDS = new Set(['radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery'])
 
 // Download-active arr services (have activeDownloads/downloadProgress in metrics)
 const DOWNLOAD_ARR_IDS = ['radarr', 'sonarr', 'lidarr']
 
 // Ordered columns for the arr tile (D-09, D-12)
 const LEFT_COL_IDS = ['radarr', 'sonarr', 'lidarr']
-const RIGHT_COL_IDS = ['prowlarr', 'bazarr', 'readarr']
+const RIGHT_COL_IDS = ['prowlarr', 'bazarr', 'bindery']
 
 interface CardGridProps {
   snapshot: DashboardSnapshot | null
@@ -205,7 +205,7 @@ export function CardGrid({ snapshot, lastArrEvent, activeOutages, nasStatus }: C
             <div className="media-tile__header">
               <span className="ribbon-label">MEDIA</span>
             </div>
-            {/* Two-column layout: L = Radarr/Sonarr/Lidarr, R = Prowlarr/Bazarr/Readarr */}
+            {/* Two-column layout: L = Radarr/Sonarr/Lidarr, R = Prowlarr/Bazarr/Bindery */}
             <div className="media-tile__cols">
               <div className="media-tile__col">
                 {leftColArr.map((service) => (

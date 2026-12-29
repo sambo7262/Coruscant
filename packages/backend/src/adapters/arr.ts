@@ -3,17 +3,16 @@ import type { ServiceStatus } from '@coruscant/shared'
 
 const TIMEOUT_MS = 5_000
 
-// Radarr and Sonarr use /api/v3; Lidarr, Prowlarr, Readarr use /api/v1
+// Radarr and Sonarr use /api/v3; Lidarr and Prowlarr use /api/v1
 const API_VERSION: Record<string, string> = {
   radarr: 'v3',
   sonarr: 'v3',
   lidarr: 'v1',
   prowlarr: 'v1',
-  readarr: 'v1',
 }
 
 /**
- * Shared arr adapter for Radarr, Sonarr, Lidarr, Prowlarr, and Readarr.
+ * Shared arr adapter for Radarr, Sonarr, Lidarr, and Prowlarr.
  * Calls /api/{version}/health — version is per-service (v3 for Radarr/Sonarr, v1 for the rest).
  * Also calls /api/{version}/queue in parallel to emit download activity metrics.
  *
@@ -26,7 +25,7 @@ const API_VERSION: Record<string, string> = {
  * Queue failure is non-fatal — metrics fall back to queue:0, downloading:false,
  * activeDownloads:0 so the service status is unaffected.
  *
- * Does NOT apply to Bazarr — Bazarr uses a different endpoint.
+ * Does NOT apply to Bazarr or Bindery — they use different endpoints.
  */
 export async function pollArr(
   serviceId: string,

@@ -106,6 +106,8 @@ try {
   const configs = db.select().from(serviceConfig).all()
   const seed = process.env.ENCRYPTION_KEY_SEED ?? ''
   for (const cfg of configs) {
+    // Readarr was replaced by Bindery — ignore a config row left over from before the swap
+    if (cfg.serviceName === 'readarr') continue
     // piHealth has no API key (D-12) — skip encryptedApiKey check
     if (cfg.serviceName === 'piHealth' && cfg.enabled && cfg.baseUrl) {
       await pollManager.reload(cfg.serviceName, {

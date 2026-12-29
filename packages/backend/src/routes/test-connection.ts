@@ -1,15 +1,16 @@
 import type { FastifyInstance } from 'fastify'
 import axios from 'axios'
 import https from 'node:https'
+import { fetchBinderyChecks } from '../adapters/bindery.js'
 
 const unifiHttpsAgent = new https.Agent({ rejectUnauthorized: false })
 
 const VALID_SERVICES = [
-  'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'sabnzbd',
+  'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'sabnzbd',
   'pihole', 'plex', 'nas', 'unifi', 'piHealth',
 ] as const
 
-const ARR_SERVICES = new Set(['radarr', 'sonarr', 'lidarr', 'prowlarr', 'readarr'])
+const ARR_SERVICES = new Set(['radarr', 'sonarr', 'lidarr', 'prowlarr'])
 
 type ValidService = (typeof VALID_SERVICES)[number]
 
@@ -40,7 +41,7 @@ export async function testConnectionRoutes(fastify: FastifyInstance) {
 
     try {
       if (ARR_SERVICES.has(serviceId)) {
-        // v3 for Radarr/Sonarr, v1 for Lidarr/Prowlarr/Readarr
+        // v3 for Radarr/Sonarr, v1 for Lidarr/Prowlarr
         const apiVersion = (serviceId === 'radarr' || serviceId === 'sonarr') ? 'v3' : 'v1'
         const response = await axios.get<Array<{ type: string; message: string }>>(
           `${baseUrl}/api/${apiVersion}/health`,
@@ -70,6 +71,14 @@ export async function testConnectionRoutes(fastify: FastifyInstance) {
         })
 
         return reply.send({ success: true, message: 'Connected' })
+      }
+
+      if (serviceId === 'bindery') {
+        const { length } = await fetchBinderyChecks(baseUrl, apiKey)
+        return reply.send({
+          success: true,
+          message: `Connected — ${length} warning${length !== 1 ? 's' : ''}`,
+        })
       }
 
       if (serviceId === 'sabnzbd') {

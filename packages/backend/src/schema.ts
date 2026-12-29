@@ -9,7 +9,7 @@ export const healthProbe = sqliteTable('health_probe', {
 
 /**
  * Stores per-service connection config with encrypted API credentials.
- * Valid serviceName values: 'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'sabnzbd',
+ * Valid serviceName values: 'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'sabnzbd',
  *   'pihole', 'plex', 'nas'
  * encryptedApiKey is AES-256-GCM encrypted using the ENCRYPTION_KEY_SEED env var.
  * username is used by the NAS service for the DSM login username; empty string for all other services.

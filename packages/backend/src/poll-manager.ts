@@ -4,6 +4,7 @@ import { getDb, getSqlite } from './db.js'
 import { kvStore, metricsHistory } from './schema.js'
 import { pollArr } from './adapters/arr.js'
 import { pollBazarr } from './adapters/bazarr.js'
+import { pollBindery, binderyOutageStatus } from './adapters/bindery.js'
 import { pollSabnzbd } from './adapters/sabnzbd.js'
 import { pollPihole } from './adapters/pihole.js'
 import { pollPiHealth, resetPiHealthWindow } from './adapters/pi-health.js'
@@ -30,12 +31,11 @@ const ARR_SERVICES: Record<string, { name: string }> = {
   sonarr: { name: 'Sonarr' },
   lidarr: { name: 'Lidarr' },
   prowlarr: { name: 'Prowlarr' },
-  readarr: { name: 'Readarr' },
 }
 
 // All managed service IDs
 const ALL_SERVICE_IDS = [
-  'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'readarr', 'sabnzbd',
+  'radarr', 'sonarr', 'lidarr', 'bazarr', 'prowlarr', 'bindery', 'sabnzbd',
   'pihole', 'plex', 'nas', 'unifi',
 ]
 
@@ -57,7 +57,7 @@ function idToName(id: string): string {
     lidarr: 'Lidarr',
     bazarr: 'Bazarr',
     prowlarr: 'Prowlarr',
-    readarr: 'Readarr',
+    bindery: 'Bindery',
     sabnzbd: 'SABnzbd',
     pihole: 'Pi-hole',
     plex: 'Plex',
@@ -251,7 +251,7 @@ export class PollManager {
 
   /**
    * Reconcile a webhook-set outage against the service's own poll result.
-   * Called from the arr poll tick (ARR_SERVICES only). An outage clears once the
+   * Called from the arr poll tick (ARR_SERVICES and Bindery). An outage clears once the
    * service has been 'online' continuously for OUTAGE_RECONCILE_MS and the outage
    * is at least OUTAGE_RECONCILE_MS old; a synthetic health_restored event is emitted.
    */
@@ -442,6 +442,8 @@ export class PollManager {
 
         if (serviceId === 'bazarr') {
           result = await pollBazarr(baseUrl, apiKey)
+        } else if (serviceId === 'bindery') {
+          result = await pollBindery(baseUrl, apiKey)
         } else if (serviceId === 'sabnzbd') {
           result = await pollSabnzbd(baseUrl, apiKey)
           // D-06: activate burst mode when queue is active (not just on grab webhook)
@@ -499,6 +501,8 @@ export class PollManager {
 
         if (ARR_SERVICES[serviceId]) {
           this.reconcileOutage(serviceId, result.status)
+        } else if (serviceId === 'bindery') {
+          this.reconcileOutage(serviceId, binderyOutageStatus(result))
         }
 
         if (serviceId === 'pihole' && result.metrics) {
